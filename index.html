@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laundry Tracker & Store</title>
+  <style>
+    :root { --primary: #0f766e; --dark: #1e293b; --bg: #f1f5f9; --wa: #16a34a; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--dark); padding: 16px; }
+    .container { max-width: 560px; margin: 10px auto 30px; }
+    .header { text-align: center; margin-bottom: 18px; }
+    .header h1 { margin: 0; font-size: 1.45rem; color: var(--primary); }
+    .header p { margin: 5px 0 0; font-size: 0.9rem; color: #64748b; }
+
+    .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 24px; }
+    .form-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+    @media (max-width: 420px) { .form-grid { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+    input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; margin-bottom: 12px; }
+    button.btn-primary { width: 100%; padding: 13px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+    button.btn-primary:disabled { opacity: 0.6; }
+
+    .error { color: #dc2626; font-size: 0.9rem; margin-top: 12px; display: none; text-align: center; }
+    .result { margin-top: 20px; padding-top: 18px; border-top: 1px solid #e2e8f0; display: none; }
+
+    .steps { display: flex; justify-content: space-between; margin: 16px 0 20px; }
+    .step { text-align: center; flex: 1; font-size: 0.78rem; color: #94a3b8; font-weight: 600; }
+    .dot { width: 18px; height: 18px; border-radius: 50%; background: #cbd5e1; margin: 0 auto 6px; }
+    .step.active { color: var(--primary); }
+    .step.active .dot { background: var(--primary); box-shadow: 0 0 0 4px #ccfbf1; }
+
+    .info-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed #e2e8f0; font-size: 0.92rem; }
+    .info-row:last-of-type { border-bottom: none; }
+    .badge-paid { color: #16a34a; font-weight: 700; }
+    .badge-due { color: #dc2626; font-weight: 700; }
+    .wa-btn { display: block; text-align: center; background: var(--wa); color: #fff; text-decoration: none; padding: 11px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; margin-top: 14px; }
+
+    /* Storefront Ads */
+    #adsSection { display: none; }
+    .section-title { font-size: 1.15rem; font-weight: 700; margin: 0 0 10px; }
+    .filters { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; }
+    .filter-btn { padding: 6px 14px; border-radius: 20px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }
+    .filter-btn.active { background: var(--dark); color: #fff; border-color: var(--dark); }
+
+    .ads-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 440px) { .ads-grid { grid-template-columns: 1fr; } }
+
+    .product-card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+    .product-img { width: 100%; height: 135px; object-fit: cover; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; }
+    .product-body { padding: 12px; flex: 1; display: flex; flex-direction: column; }
+    .badge { display: inline-block; background: #fef3c7; color: #92400e; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-bottom: 6px; width: fit-content; }
+    .p-name { font-weight: 700; font-size: 0.95rem; margin: 0 0 4px; }
+    .p-desc { font-size: 0.8rem; color: #64748b; margin: 0 0 10px; flex: 1; }
+    .p-price { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1 id="shopTitle">Laundry Order Tracker</h1>
+      <p>Check your laundry status & shop fresh stock</p>
+    </div>
+
+    <div class="card">
+      <div class="form-grid">
+        <div>
+          <label for="ticket">Ticket ID</label>
+          <input type="text" id="ticket" placeholder="e.g. CI00101">
+        </div>
+        <div>
+          <label for="pin">4-Digit PIN</label>
+          <input type="tel" id="pin" placeholder="e.g. 4829" maxlength="4">
+        </div>
+      </div>
+
+      <button class="btn-primary" id="checkBtn" onclick="checkOrder()">Check Status</button>
+      <div id="errBox" class="error"></div>
+
+      <div id="resBox" class="result">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:1.05rem;">Ticket: <span id="resTicket"></span></strong>
+          <span id="resStatusBadge" style="font-weight:700; color:var(--primary);"></span>
+        </div>
+
+        <div class="steps" id="stepsBar"></div>
+
+        <div class="info-row"><span>Drop-off Date</span><strong id="resDropDate"></strong></div>
+        <div class="info-row"><span>Items Quantity</span><strong id="resQty"></strong></div>
+        <div class="info-row"><span>Total Amount</span><strong id="resTotal"></strong></div>
+        <div class="info-row"><span>Amount Paid</span><strong id="resPaid"></strong></div>
+        <div class="info-row"><span>Balance Due</span><strong id="resBalance"></strong></div>
+        <div class="info-row" id="colDateRow" style="display:none;">
+          <span>Collected On</span><strong id="resColDate"></strong>
+        </div>
+
+        <a id="waBtn" class="wa-btn" target="_blank">Message Shop on WhatsApp</a>
+      </div>
+    </div>
+
+    <!-- RICE & PHONE ACCESSORIES SHOWCASE -->
+    <div id="adsSection">
+      <div class="section-title">In Stock Today — Add to Your Pickup!</div>
+      <div class="filters" id="filterBar"></div>
+      <div class="ads-grid" id="adsGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    // PASTE YOUR STANDALONE APPS SCRIPT WEB APP URL BELOW:
+    const API_URL = "https://script.google.com/macros/s/AKfycbwnkD80MgHLaR-smu8aIeFEK2bspqY4nPWm6b7wWvvGeqf6-glamn472_LurcTadtSe4g/exec";
+
+    let SHOP = { name: "Order Tracker", whatsapp: "", currency: "GHS", ads: [] };
+    let activeTicket = "";
+
+    window.onload = async function () {
+      try {
+        const res = await fetch(API_URL + "?action=init", { redirect: "follow" });
+        const data = await res.json();
+        SHOP = data;
+        document.title = data.name + " - Order Tracker";
+        document.getElementById("shopTitle").textContent = data.name;
+
+        if (data.ads && data.ads.length > 0) {
+          document.getElementById("adsSection").style.display = "block";
+          renderFilters();
+          renderAds("All");
+        }
+      } catch (e) {}
+
+      // Support 1-tap links like ?id=CI00101&pin=4829
+      const urlParams = new URLSearchParams(window.location.search);
+      const qId = urlParams.get("id");
+      const qPin = urlParams.get("pin");
+      if (qId && qPin) {
+        document.getElementById("ticket").value = qId;
+        document.getElementById("pin").value = qPin;
+        checkOrder();
+      }
+    };
+
+    async function checkOrder() {
+      const btn = document.getElementById("checkBtn");
+      const err = document.getElementById("errBox");
+      const resBox = document.getElementById("resBox");
+      const ticket = document.getElementById("ticket").value;
+      const pin = document.getElementById("pin").value;
+
+      err.style.display = "none";
+      resBox.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Checking...";
+
+      try {
+        const url = `${API_URL}?action=lookup&ticket=${encodeURIComponent(ticket)}&pin=${encodeURIComponent(pin)}`;
+        const r = await fetch(url, { redirect: "follow" });
+        const resp = await r.json();
+
+        btn.disabled = false;
+        btn.textContent = "Check Status";
+
+        if (!resp.found) {
+          err.textContent = resp.error;
+          err.style.display = "block";
+          return;
+        }
+
+        const o = resp.order;
+        activeTicket = o.ticket;
+        document.getElementById("resTicket").textContent = o.ticket;
+        document.getElementById("resStatusBadge").textContent = o.status;
+        document.getElementById("resDropDate").textContent = o.dropDate || "-";
+        document.getElementById("resQty").textContent = o.qty;
+        document.getElementById("resTotal").textContent = SHOP.currency + " " + o.total.toFixed(2);
+        document.getElementById("resPaid").textContent = SHOP.currency + " " + o.paid.toFixed(2);
+
+        const balEl = document.getElementById("resBalance");
+        if (o.balance <= 0) {
+          balEl.textContent = "Fully Paid";
+          balEl.className = "badge-paid";
+        } else {
+          balEl.textContent = SHOP.currency + " " + o.balance.toFixed(2);
+          balEl.className = "badge-due";
+        }
+
+        const colRow = document.getElementById("colDateRow");
+        if (o.collectionDate) {
+          document.getElementById("resColDate").textContent = o.collectionDate;
+          colRow.style.display = "flex";
+        } else {
+          colRow.style.display = "none";
+        }
+
+        renderSteps(o.status);
+        const msg = encodeURIComponent(`Hello ${SHOP.name}, I'm checking on my laundry ticket ${o.ticket} (Status: ${o.status}).`);
+        document.getElementById("waBtn").href = `https://wa.me/${SHOP.whatsapp}?text=${msg}`;
+        resBox.style.display = "block";
+
+        if (SHOP.ads && SHOP.ads.length > 0) {
+          const activeCat = document.querySelector(".filter-btn.active")?.dataset.cat || "All";
+          renderAds(activeCat);
+        }
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = "Check Status";
+        err.textContent = "Connection error. Please try again.";
+        err.style.display = "block";
+      }
+    }
+
+    function renderSteps(status) {
+      const stages = ["In Progress", "Ready", "Collected"];
+      let idx = stages.findIndex(s => s.toLowerCase() === String(status).toLowerCase());
+      if (idx === -1) idx = 0;
+      document.getElementById("stepsBar").innerHTML = stages.map((s, i) => `
+        <div class="step ${i <= idx ? 'active' : ''}">
+          <div class="dot"></div>${s}
+        </div>
+      `).join("");
+    }
+
+    function renderFilters() {
+      const cats = ["All", ...new Set(SHOP.ads.map(a => a.category))];
+      document.getElementById("filterBar").innerHTML = cats.map((c, i) => `
+        <button class="filter-btn ${i === 0 ? 'active' : ''}" data-cat="${esc(c)}" onclick="selectCat(this, '${esc(c)}')">${esc(c)}</button>
+      `).join("");
+    }
+
+    function selectCat(btn, cat) {
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderAds(cat);
+    }
+
+    function renderAds(category) {
+      const list = category === "All" ? SHOP.ads : SHOP.ads.filter(a => a.category === category);
+      document.getElementById("adsGrid").innerHTML = list.map(item => {
+        const extra = activeTicket ? ` Please add it to my Laundry Ticket ${activeTicket}.` : "";
+        const msg = encodeURIComponent(`Hi ${SHOP.name}! I saw ${item.name} (${SHOP.currency} ${item.price}) on your page.${extra}`);
+        const imgTag = item.img
+          ? `<img src="${esc(item.img)}" class="product-img" alt="">`
+          : `<div class="product-img">${item.category.toLowerCase().includes("rice") ? "🍚" : "📱"}</div>`;
+
+        return `
+          <div class="product-card">
+            ${imgTag}
+            <div class="product-body">
+              ${item.badge ? `<span class="badge">${esc(item.badge)}</span>` : ""}
+              <div class="p-name">${esc(item.name)}</div>
+              <div class="p-desc">${esc(item.desc)}</div>
+              <div class="p-price">${SHOP.currency} ${esc(item.price)}</div>
+              <a class="wa-btn" style="margin-top:8px;" href="https://wa.me/${SHOP.whatsapp}?text=${msg}" target="_blank">Order on WhatsApp</a>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function esc(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
