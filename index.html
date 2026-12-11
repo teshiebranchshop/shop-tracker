@@ -14,7 +14,7 @@
     .header p { margin: 5px 0 0; font-size: 0.9rem; color: #64748b; }
 
     .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 24px; }
-    .form-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+    .form-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; }
     @media (max-width: 420px) { .form-grid { grid-template-columns: 1fr; } }
 
     label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
@@ -24,6 +24,8 @@
 
     .error { color: #dc2626; font-size: 0.9rem; margin-top: 12px; display: none; text-align: center; }
     .result { margin-top: 20px; padding-top: 18px; border-top: 1px solid #e2e8f0; display: none; }
+
+    .copy-pill { background: #e2e8f0; border: none; border-radius: 6px; padding: 3px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; margin-left: 6px; color: var(--dark); }
 
     .steps { display: flex; justify-content: space-between; margin: 16px 0 20px; }
     .step { text-align: center; flex: 1; font-size: 0.78rem; color: #94a3b8; font-weight: 600; }
@@ -37,7 +39,6 @@
     .badge-due { color: #dc2626; font-weight: 700; }
     .wa-btn { display: block; text-align: center; background: var(--wa); color: #fff; text-decoration: none; padding: 11px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; margin-top: 14px; }
 
-    /* Storefront Ads */
     #adsSection { display: none; }
     .section-title { font-size: 1.15rem; font-weight: 700; margin: 0 0 10px; }
     .filters { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; }
@@ -66,8 +67,8 @@
     <div class="card">
       <div class="form-grid">
         <div>
-          <label for="ticket">Ticket ID</label>
-          <input type="text" id="ticket" placeholder="e.g. CI00101">
+          <label for="ticket">ID Number</label>
+          <input type="text" id="ticket" placeholder="e.g. 11 or 108">
         </div>
         <div>
           <label for="pin">4-Digit PIN</label>
@@ -80,7 +81,10 @@
 
       <div id="resBox" class="result">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong style="font-size:1.05rem;">Ticket: <span id="resTicket"></span></strong>
+          <div style="display:flex; align-items:center;">
+            <strong style="font-size:1.05rem;">ID: #<span id="resTicket"></span></strong>
+            <button type="button" class="copy-pill" id="copyIdBtn" onclick="copyId()">Copy ID</button>
+          </div>
           <span id="resStatusBadge" style="font-weight:700; color:var(--primary);"></span>
         </div>
 
@@ -99,7 +103,6 @@
       </div>
     </div>
 
-    <!-- RICE & PHONE ACCESSORIES SHOWCASE -->
     <div id="adsSection">
       <div class="section-title">In Stock Today — Add to Your Pickup!</div>
       <div class="filters" id="filterBar"></div>
@@ -109,7 +112,7 @@
 
   <script>
     // PASTE YOUR STANDALONE APPS SCRIPT WEB APP URL BELOW:
-    const API_URL = "https://script.google.com/macros/s/AKfycbwnkD80MgHLaR-smu8aIeFEK2bspqY4nPWm6b7wWvvGeqf6-glamn472_LurcTadtSe4g/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxkg6o4i_oT0YUyQgiPZUjWKBf2PZhcHzSFGi0zvdZOxEQDRo3SxltxcN5R3r679D7tug/exec";
 
     let SHOP = { name: "Order Tracker", whatsapp: "", currency: "GHS", ads: [] };
     let activeTicket = "";
@@ -129,16 +132,22 @@
         }
       } catch (e) {}
 
-      // Support 1-tap links like ?id=CI00101&pin=4829
       const urlParams = new URLSearchParams(window.location.search);
       const qId = urlParams.get("id");
       const qPin = urlParams.get("pin");
-      if (qId && qPin) {
-        document.getElementById("ticket").value = qId;
-        document.getElementById("pin").value = qPin;
-        checkOrder();
-      }
+      if (qId) document.getElementById("ticket").value = qId;
+      if (qPin) document.getElementById("pin").value = qPin;
+      if (qId && qPin) checkOrder();
     };
+
+    function copyId() {
+      if (!activeTicket) return;
+      navigator.clipboard.writeText(activeTicket).then(() => {
+        const btn = document.getElementById("copyIdBtn");
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Copy ID"; }, 1500);
+      });
+    }
 
     async function checkOrder() {
       const btn = document.getElementById("checkBtn");
@@ -193,7 +202,7 @@
         }
 
         renderSteps(o.status);
-        const msg = encodeURIComponent(`Hello ${SHOP.name}, I'm checking on my laundry ticket ${o.ticket} (Status: ${o.status}).`);
+        const msg = encodeURIComponent(`Hello ${SHOP.name}, I'm checking on my laundry ID #${o.ticket} (Status: ${o.status}).`);
         document.getElementById("waBtn").href = `https://wa.me/${SHOP.whatsapp}?text=${msg}`;
         resBox.style.display = "block";
 
@@ -236,7 +245,7 @@
     function renderAds(category) {
       const list = category === "All" ? SHOP.ads : SHOP.ads.filter(a => a.category === category);
       document.getElementById("adsGrid").innerHTML = list.map(item => {
-        const extra = activeTicket ? ` Please add it to my Laundry Ticket ${activeTicket}.` : "";
+        const extra = activeTicket ? ` Please add it to my Laundry ID #${activeTicket}.` : "";
         const msg = encodeURIComponent(`Hi ${SHOP.name}! I saw ${item.name} (${SHOP.currency} ${item.price}) on your page.${extra}`);
         const imgTag = item.img
           ? `<img src="${esc(item.img)}" class="product-img" alt="">`
