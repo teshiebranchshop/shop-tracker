@@ -3,27 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Laundry Tracker & Store</title>
+  <title>Shop & Laundry Tracker</title>
   <style>
     :root { --primary: #0f766e; --dark: #1e293b; --bg: #f1f5f9; --wa: #16a34a; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--dark); padding: 16px; }
-    .container { max-width: 560px; margin: 10px auto 30px; }
+    .container { max-width: 580px; margin: 10px auto 36px; }
     .header { text-align: center; margin-bottom: 18px; }
-    .header h1 { margin: 0; font-size: 1.45rem; color: var(--primary); }
+    .header h1 { margin: 0; font-size: 1.5rem; color: var(--primary); }
     .header p { margin: 5px 0 0; font-size: 0.9rem; color: #64748b; }
 
-    .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 24px; }
-    .form-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; }
-    @media (max-width: 420px) { .form-grid { grid-template-columns: 1fr; } }
-
-    label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
-    input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; margin-bottom: 12px; }
-    button.btn-primary { width: 100%; padding: 13px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
-    button.btn-primary:disabled { opacity: 0.6; }
-
-    .error { color: #dc2626; font-size: 0.9rem; margin-top: 12px; display: none; text-align: center; }
-    .result { margin-top: 20px; padding-top: 18px; border-top: 1px solid #e2e8f0; display: none; }
+    .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 22px; }
+    .hero-card { text-align: center; background: linear-gradient(135deg, #0f766e, #115e59); color: #fff; border-radius: 14px; padding: 22px 18px; margin-bottom: 22px; }
+    .hero-card h2 { margin: 0 0 6px; font-size: 1.25rem; }
+    .hero-card p { margin: 0 0 14px; font-size: 0.9rem; opacity: 0.92; }
 
     .copy-pill { background: #e2e8f0; border: none; border-radius: 6px; padding: 3px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; margin-left: 6px; color: var(--dark); }
 
@@ -37,9 +30,9 @@
     .info-row:last-of-type { border-bottom: none; }
     .badge-paid { color: #16a34a; font-weight: 700; }
     .badge-due { color: #dc2626; font-weight: 700; }
-    .wa-btn { display: block; text-align: center; background: var(--wa); color: #fff; text-decoration: none; padding: 11px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; margin-top: 14px; }
+    .wa-btn { display: block; text-align: center; background: var(--wa); color: #fff; text-decoration: none; padding: 11px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; margin-top: 12px; }
+    .error { color: #dc2626; font-size: 0.92rem; text-align: center; font-weight: 600; }
 
-    #adsSection { display: none; }
     .section-title { font-size: 1.15rem; font-weight: 700; margin: 0 0 10px; }
     .filters { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; }
     .filter-btn { padding: 6px 14px; border-radius: 20px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }
@@ -60,26 +53,16 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1 id="shopTitle">Laundry Order Tracker</h1>
-      <p>Check your laundry status & shop fresh stock</p>
+      <h1 id="shopTitle">Loading...</h1>
+      <p id="shopSub">Laundry Services • Bags of Rice • Phone Accessories</p>
     </div>
 
-    <div class="card">
-      <div class="form-grid">
-        <div>
-          <label for="ticket">ID Number</label>
-          <input type="text" id="ticket" placeholder="e.g. 11 or 108">
-        </div>
-        <div>
-          <label for="pin">4-Digit PIN</label>
-          <input type="tel" id="pin" placeholder="e.g. 4829" maxlength="4">
-        </div>
-      </div>
+    <!-- PERSONAL LAUNDRY REPORT (Only shown when opened with ?id=...&pin=...) -->
+    <div class="card" id="orderCard" style="display:none;">
+      <div id="loadingMsg" style="text-align:center; color:#64748b;">Loading your laundry status...</div>
+      <div id="errBox" class="error" style="display:none;"></div>
 
-      <button class="btn-primary" id="checkBtn" onclick="checkOrder()">Check Status</button>
-      <div id="errBox" class="error"></div>
-
-      <div id="resBox" class="result">
+      <div id="resBox" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div style="display:flex; align-items:center;">
             <strong style="font-size:1.05rem;">ID: #<span id="resTicket"></span></strong>
@@ -99,12 +82,20 @@
           <span>Collected On</span><strong id="resColDate"></strong>
         </div>
 
-        <a id="waBtn" class="wa-btn" target="_blank">Message Shop on WhatsApp</a>
+        <a id="waOrderBtn" class="wa-btn" target="_blank">Message Shop About This Order</a>
       </div>
     </div>
 
-    <div id="adsSection">
-      <div class="section-title">In Stock Today — Add to Your Pickup!</div>
+    <!-- GENERAL WELCOME BANNER (Only shown on the general link without ?id=&pin=) -->
+    <div class="hero-card" id="generalBanner" style="display:none;">
+      <h2>Fresh Laundry • Quality Rice • Phone Accessories</h2>
+      <p>Drop off your clothes, pick up a bag of rice, or grab fast chargers & accessories—all in one stop!</p>
+      <a id="waGeneralBtn" class="wa-btn" style="background:#fff; color:#0f766e; margin-top:0;" target="_blank">Chat / Book Pickup on WhatsApp</a>
+    </div>
+
+    <!-- STOREFRONT ADS (Laundry + Rice + Phone Accessories) -->
+    <div id="adsSection" style="display:none;">
+      <div class="section-title" id="adsHeading">Our Services & Items in Stock</div>
       <div class="filters" id="filterBar"></div>
       <div class="ads-grid" id="adsGrid"></div>
     </div>
@@ -112,62 +103,60 @@
 
   <script>
     // PASTE YOUR STANDALONE APPS SCRIPT WEB APP URL BELOW:
-    const API_URL = "https://script.google.com/macros/s/AKfycbxkg6o4i_oT0YUyQgiPZUjWKBf2PZhcHzSFGi0zvdZOxEQDRo3SxltxcN5R3r679D7tug/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbwUXVp1u0vHrldA2RbEwvy0v4GLTe_Isn7wARP5IRAcZhmbglTVCDUDogooP9by4VzQ0g/exec";
 
-    let SHOP = { name: "Order Tracker", whatsapp: "", currency: "GHS", ads: [] };
+    let SHOP = { name: "Shop & Laundry", whatsapp: "", currency: "GHS", ads: [] };
     let activeTicket = "";
 
     window.onload = async function () {
+      const urlParams = new URLSearchParams(window.location.search);
+      const qId = urlParams.get("id");
+      const qPin = urlParams.get("pin");
+      const hasPersonalLink = Boolean(qId && qPin);
+
+      if (hasPersonalLink) {
+        document.getElementById("orderCard").style.display = "block";
+      } else {
+        document.getElementById("generalBanner").style.display = "block";
+      }
+
       try {
         const res = await fetch(API_URL + "?action=init", { redirect: "follow" });
         const data = await res.json();
         SHOP = data;
-        document.title = data.name + " - Order Tracker";
+        document.title = data.name;
         document.getElementById("shopTitle").textContent = data.name;
+
+        const genMsg = encodeURIComponent(`Hello ${data.name}! I visited your page and would like to make an inquiry.`);
+        document.getElementById("waGeneralBtn").href = `https://wa.me/${data.whatsapp}?text=${genMsg}`;
 
         if (data.ads && data.ads.length > 0) {
           document.getElementById("adsSection").style.display = "block";
+          if (hasPersonalLink) {
+            document.getElementById("adsHeading").textContent = "In Stock Today — Add to Your Pickup!";
+          }
           renderFilters();
           renderAds("All");
         }
-      } catch (e) {}
+      } catch (e) {
+        document.getElementById("shopTitle").textContent = "Shop & Laundry";
+      }
 
-      const urlParams = new URLSearchParams(window.location.search);
-      const qId = urlParams.get("id");
-      const qPin = urlParams.get("pin");
-      if (qId) document.getElementById("ticket").value = qId;
-      if (qPin) document.getElementById("pin").value = qPin;
-      if (qId && qPin) checkOrder();
+      if (hasPersonalLink) {
+        await loadOrder(qId, qPin);
+      }
     };
 
-    function copyId() {
-      if (!activeTicket) return;
-      navigator.clipboard.writeText(activeTicket).then(() => {
-        const btn = document.getElementById("copyIdBtn");
-        btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = "Copy ID"; }, 1500);
-      });
-    }
-
-    async function checkOrder() {
-      const btn = document.getElementById("checkBtn");
+    async function loadOrder(ticket, pin) {
+      const loading = document.getElementById("loadingMsg");
       const err = document.getElementById("errBox");
       const resBox = document.getElementById("resBox");
-      const ticket = document.getElementById("ticket").value;
-      const pin = document.getElementById("pin").value;
-
-      err.style.display = "none";
-      resBox.style.display = "none";
-      btn.disabled = true;
-      btn.textContent = "Checking...";
 
       try {
         const url = `${API_URL}?action=lookup&ticket=${encodeURIComponent(ticket)}&pin=${encodeURIComponent(pin)}`;
         const r = await fetch(url, { redirect: "follow" });
         const resp = await r.json();
-
-        btn.disabled = false;
-        btn.textContent = "Check Status";
+        loading.style.display = "none";
 
         if (!resp.found) {
           err.textContent = resp.error;
@@ -203,7 +192,7 @@
 
         renderSteps(o.status);
         const msg = encodeURIComponent(`Hello ${SHOP.name}, I'm checking on my laundry ID #${o.ticket} (Status: ${o.status}).`);
-        document.getElementById("waBtn").href = `https://wa.me/${SHOP.whatsapp}?text=${msg}`;
+        document.getElementById("waOrderBtn").href = `https://wa.me/${SHOP.whatsapp}?text=${msg}`;
         resBox.style.display = "block";
 
         if (SHOP.ads && SHOP.ads.length > 0) {
@@ -211,11 +200,19 @@
           renderAds(activeCat);
         }
       } catch (e) {
-        btn.disabled = false;
-        btn.textContent = "Check Status";
-        err.textContent = "Connection error. Please try again.";
+        loading.style.display = "none";
+        err.textContent = "Could not load order. Please check your connection and refresh.";
         err.style.display = "block";
       }
+    }
+
+    function copyId() {
+      if (!activeTicket) return;
+      navigator.clipboard.writeText(activeTicket).then(() => {
+        const btn = document.getElementById("copyIdBtn");
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Copy ID"; }, 1500);
+      });
     }
 
     function renderSteps(status) {
@@ -242,14 +239,26 @@
       renderAds(cat);
     }
 
+    function getCategoryIcon(cat) {
+      const c = String(cat || "").toLowerCase();
+      if (c.includes("rice")) return "🍚";
+      if (c.includes("laundry") || c.includes("wash") || c.includes("iron")) return "🧺";
+      return "📱";
+    }
+
     function renderAds(category) {
       const list = category === "All" ? SHOP.ads : SHOP.ads.filter(a => a.category === category);
       document.getElementById("adsGrid").innerHTML = list.map(item => {
+        const rawPrice = String(item.price ?? "").trim();
+        const priceText = rawPrice
+          ? (isNaN(Number(rawPrice)) ? esc(rawPrice) : `${SHOP.currency} ${Number(rawPrice).toFixed(2)}`)
+          : "Ask for price";
+
         const extra = activeTicket ? ` Please add it to my Laundry ID #${activeTicket}.` : "";
-        const msg = encodeURIComponent(`Hi ${SHOP.name}! I saw ${item.name} (${SHOP.currency} ${item.price}) on your page.${extra}`);
+        const msg = encodeURIComponent(`Hi ${SHOP.name}! I saw ${item.name} (${priceText}) on your page.${extra}`);
         const imgTag = item.img
           ? `<img src="${esc(item.img)}" class="product-img" alt="">`
-          : `<div class="product-img">${item.category.toLowerCase().includes("rice") ? "🍚" : "📱"}</div>`;
+          : `<div class="product-img">${getCategoryIcon(item.category)}</div>`;
 
         return `
           <div class="product-card">
@@ -258,7 +267,7 @@
               ${item.badge ? `<span class="badge">${esc(item.badge)}</span>` : ""}
               <div class="p-name">${esc(item.name)}</div>
               <div class="p-desc">${esc(item.desc)}</div>
-              <div class="p-price">${SHOP.currency} ${esc(item.price)}</div>
+              <div class="p-price">${priceText}</div>
               <a class="wa-btn" style="margin-top:8px;" href="https://wa.me/${SHOP.whatsapp}?text=${msg}" target="_blank">Order on WhatsApp</a>
             </div>
           </div>`;
@@ -270,4 +279,4 @@
     }
   </script>
 </body>
-</html>
+        </html>
