@@ -9,15 +9,19 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--dark); padding: 16px; }
     .container { max-width: 580px; margin: 10px auto 36px; }
-    .header { text-align: center; margin-bottom: 18px; }
+    .header { text-align: center; margin-bottom: 16px; }
     .header h1 { margin: 0; font-size: 1.5rem; color: var(--primary); }
     .header p { margin: 5px 0 0; font-size: 0.9rem; color: #64748b; }
+
+    .greeting-bar { text-align: center; font-size: 0.92rem; font-weight: 600; color: #334155; margin-bottom: 14px; }
+    .festive-pill { display: none; margin: 0 auto 16px; padding: 8px 14px; border-radius: 10px; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; text-align: center; font-size: 0.88rem; font-weight: 700; max-width: 500px; }
 
     .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 22px; }
     .hero-card { text-align: center; background: linear-gradient(135deg, #0f766e, #115e59); color: #fff; border-radius: 14px; padding: 22px 18px; margin-bottom: 22px; }
     .hero-card h2 { margin: 0 0 6px; font-size: 1.25rem; }
     .hero-card p { margin: 0 0 14px; font-size: 0.9rem; opacity: 0.92; }
 
+    .dear-line { font-size: 1.12rem; font-weight: 700; color: var(--dark); margin-bottom: 8px; }
     .copy-pill { background: #e2e8f0; border: none; border-radius: 6px; padding: 3px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; margin-left: 6px; color: var(--dark); }
 
     .steps { display: flex; justify-content: space-between; margin: 16px 0 20px; }
@@ -57,12 +61,15 @@
       <p id="shopSub">Laundry Services • Bags of Rice • Phone Accessories</p>
     </div>
 
-    <!-- PERSONAL LAUNDRY REPORT (Only shown when opened with ?id=...&pin=...) -->
+    <div id="timeGreeting" class="greeting-bar"></div>
+    <div id="festiveGreeting" class="festive-pill"></div>
+
     <div class="card" id="orderCard" style="display:none;">
       <div id="loadingMsg" style="text-align:center; color:#64748b;">Loading your laundry status...</div>
       <div id="errBox" class="error" style="display:none;"></div>
 
       <div id="resBox" style="display:none;">
+        <div id="resDear" class="dear-line"></div>
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div style="display:flex; align-items:center;">
             <strong style="font-size:1.05rem;">ID: #<span id="resTicket"></span></strong>
@@ -86,14 +93,12 @@
       </div>
     </div>
 
-    <!-- GENERAL WELCOME BANNER (Only shown on the general link without ?id=&pin=) -->
     <div class="hero-card" id="generalBanner" style="display:none;">
       <h2>Fresh Laundry • Quality Rice • Phone Accessories</h2>
       <p>Drop off your clothes, pick up a bag of rice, or grab fast chargers & accessories—all in one stop!</p>
       <a id="waGeneralBtn" class="wa-btn" style="background:#fff; color:#0f766e; margin-top:0;" target="_blank">Chat / Book Pickup on WhatsApp</a>
     </div>
 
-    <!-- STOREFRONT ADS (Laundry + Rice + Phone Accessories) -->
     <div id="adsSection" style="display:none;">
       <div class="section-title" id="adsHeading">Our Services & Items in Stock</div>
       <div class="filters" id="filterBar"></div>
@@ -103,12 +108,14 @@
 
   <script>
     // PASTE YOUR STANDALONE APPS SCRIPT WEB APP URL BELOW:
-    const API_URL = "https://script.google.com/macros/s/AKfycbwUXVp1u0vHrldA2RbEwvy0v4GLTe_Isn7wARP5IRAcZhmbglTVCDUDogooP9by4VzQ0g/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxB1_87Cfv__Dvbv5j1O5LCPK7M8I5RNQZ964guwy6Yuxck2NyNGE8-jCZiiMKpQnCfHA/exec";
 
     let SHOP = { name: "Shop & Laundry", whatsapp: "", currency: "GHS", ads: [] };
     let activeTicket = "";
 
     window.onload = async function () {
+      showDynamicGreetings();
+
       const urlParams = new URLSearchParams(window.location.search);
       const qId = urlParams.get("id");
       const qPin = urlParams.get("pin");
@@ -147,6 +154,69 @@
       }
     };
 
+    function showDynamicGreetings() {
+      const now = new Date();
+      const hr = now.getHours();
+      let timeMsg = "Have a restful night!";
+      if (hr >= 5 && hr < 12) timeMsg = "Good morning! Have a wonderful day ahead.";
+      else if (hr >= 12 && hr < 17) timeMsg = "Good afternoon! Hope your day is going great.";
+      else if (hr >= 17 && hr < 21) timeMsg = "Good evening! Have a pleasant evening.";
+
+      document.getElementById("timeGreeting").textContent = timeMsg;
+
+      const festive = getSeasonalGreeting(now);
+      if (festive) {
+        const box = document.getElementById("festiveGreeting");
+        box.textContent = festive;
+        box.style.display = "block";
+      }
+    }
+
+    function getSeasonalGreeting(now) {
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const d = now.getDate();
+
+      if (m === 12 && d >= 10 && d <= 24) return "🎄 Season's Greetings! Wishing you a Merry Christmas in advance.";
+      if (m === 12 && d >= 25 && d <= 26) return "🎄 Merry Christmas! Wishing you peace, love, and joy.";
+      if (m === 12 && d >= 27) return "✨ Season's Greetings & a Happy New Year in advance!";
+      if (m === 1 && d <= 7) return "🎉 Happy New Year! Wishing you a blessed and prosperous year.";
+      if (m === 3 && d === 6) return "🇬🇭 Happy Independence Day! Wishing you a joyful celebration.";
+
+      // Auto-calculate Easter Sunday for any year
+      const easter = getEasterDate(y);
+      const todayMid = new Date(y, m - 1, d);
+      const diffDays = Math.round((todayMid - easter) / 86400000);
+      if (diffDays >= -7 && diffDays < 0) return "✝️ Happy Easter season in advance! Wishing you a blessed week.";
+      if (diffDays >= 0 && diffDays <= 1) return "✝️ Happy Easter! Wishing you joy, peace, and blessings.";
+
+      return "";
+    }
+
+    function getEasterDate(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month - 1, day);
+    }
+
+    function formatClientName(raw) {
+      const clean = String(raw || "").trim();
+      if (!clean) return "Customer";
+      return clean.toLowerCase().replace(/(^|[\s.])([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
+    }
+
     async function loadOrder(ticket, pin) {
       const loading = document.getElementById("loadingMsg");
       const err = document.getElementById("errBox");
@@ -166,6 +236,7 @@
 
         const o = resp.order;
         activeTicket = o.ticket;
+        document.getElementById("resDear").textContent = "Dear " + formatClientName(o.name) + ",";
         document.getElementById("resTicket").textContent = o.ticket;
         document.getElementById("resStatusBadge").textContent = o.status;
         document.getElementById("resDropDate").textContent = o.dropDate || "-";
@@ -279,4 +350,4 @@
     }
   </script>
 </body>
-        </html>
+</html>
