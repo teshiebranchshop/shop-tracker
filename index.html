@@ -140,7 +140,7 @@
         if (data.ads && data.ads.length > 0) {
           document.getElementById("adsSection").style.display = "block";
           if (hasPersonalLink) {
-            document.getElementById("adsHeading").textContent = "In Stock Today — Add to Your Pickup!";
+            document.getElementById("adsHeading").textContent = "In Stock Today — Ask or Order!";
           }
           renderFilters();
           renderAds("All");
@@ -183,7 +183,6 @@
       if (m === 1 && d <= 7) return "🎉 Happy New Year! Wishing you a blessed and prosperous year.";
       if (m === 3 && d === 6) return "🇬🇭 Happy Independence Day! Wishing you a joyful celebration.";
 
-      // Auto-calculate Easter Sunday for any year
       const easter = getEasterDate(y);
       const todayMid = new Date(y, m - 1, d);
       const diffDays = Math.round((todayMid - easter) / 86400000);
@@ -321,12 +320,18 @@
       const list = category === "All" ? SHOP.ads : SHOP.ads.filter(a => a.category === category);
       document.getElementById("adsGrid").innerHTML = list.map(item => {
         const rawPrice = String(item.price ?? "").trim();
-        const priceText = rawPrice
-          ? (isNaN(Number(rawPrice)) ? esc(rawPrice) : `${SHOP.currency} ${Number(rawPrice).toFixed(2)}`)
-          : "Ask for price";
+        const hasPrice = rawPrice !== "";
+        const formattedPrice = hasPrice
+          ? (isNaN(Number(rawPrice)) ? rawPrice : `${SHOP.currency} ${Number(rawPrice).toFixed(2)}`)
+          : "";
+        const priceDisplay = hasPrice ? esc(formattedPrice) : "Ask for price";
 
-        const extra = activeTicket ? ` Please add it to my Laundry ID #${activeTicket}.` : "";
-        const msg = encodeURIComponent(`Hi ${SHOP.name}! I saw ${item.name} (${priceText}) on your page.${extra}`);
+        const idNote = activeTicket ? ` (my Laundry ID is #${activeTicket})` : "";
+        const plainMsg = hasPrice
+          ? `Hi ${SHOP.name}! I saw ${item.name} (${formattedPrice}) on your page${idNote}. Is it available?`
+          : `Hi ${SHOP.name}! I saw ${item.name} on your page${idNote}. How much does this cost?`;
+
+        const msg = encodeURIComponent(plainMsg);
         const imgTag = item.img
           ? `<img src="${esc(item.img)}" class="product-img" alt="">`
           : `<div class="product-img">${getCategoryIcon(item.category)}</div>`;
@@ -338,8 +343,8 @@
               ${item.badge ? `<span class="badge">${esc(item.badge)}</span>` : ""}
               <div class="p-name">${esc(item.name)}</div>
               <div class="p-desc">${esc(item.desc)}</div>
-              <div class="p-price">${priceText}</div>
-              <a class="wa-btn" style="margin-top:8px;" href="https://wa.me/${SHOP.whatsapp}?text=${msg}" target="_blank">Order on WhatsApp</a>
+              <div class="p-price">${priceDisplay}</div>
+              <a class="wa-btn" style="margin-top:8px;" href="https://wa.me/${SHOP.whatsapp}?text=${msg}" target="_blank">Ask / Order on WhatsApp</a>
             </div>
           </div>`;
       }).join("");
