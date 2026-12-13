@@ -35,7 +35,10 @@
     .info-row:last-of-type { border-bottom: none; }
     .badge-paid { color: #16a34a; font-weight: 700; }
     .badge-due { color: #dc2626; font-weight: 700; }
-    .wa-btn { display: block; text-align: center; background: var(--wa); color: #fff; text-decoration: none; padding: 13px; border-radius: 10px; font-size: 1rem; font-weight: 600; margin-top: 14px; }
+
+    .refresh-btn { width: 100%; padding: 12px; background: #f1f5f9; color: var(--dark); border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.98rem; font-weight: 600; cursor: pointer; margin-top: 14px; }
+    .refresh-btn:disabled { opacity: 0.6; }
+    .wa-btn { display: block; text-align: center; background: var(--wa); color: #fff; text-decoration: none; padding: 13px; border-radius: 10px; font-size: 1rem; font-weight: 600; margin-top: 10px; }
     .error { color: #dc2626; font-size: 1rem; text-align: center; font-weight: 600; }
 
     .section-title { font-size: 1.25rem; font-weight: 700; margin: 0 0 12px; }
@@ -90,6 +93,7 @@
           <span>Collected On</span><strong id="resColDate"></strong>
         </div>
 
+        <button type="button" class="refresh-btn" id="refreshOrderBtn" onclick="refreshCurrentOrder()">↻ Refresh Order Status</button>
         <a id="waOrderBtn" class="wa-btn" target="_blank" rel="noopener noreferrer">Message Shop About This Order</a>
       </div>
     </div>
@@ -108,23 +112,35 @@
   </div>
 
   <script>
-    // PASTE ACCOUNT B's NEW WEB APP URL BELOW:
+    // PASTE ACCOUNT B's WEB APP URL BELOW:
     const API_URL = "https://script.google.com/macros/s/AKfycbyT6QzP4MIU4y9KRnh6fJ-1BUL3a1CIGXJq8dTl1AYpodC35sp820tI15aeIyVCU09T/exec";
+    const SESSION_KEY = "laundry_active_session";
 
     let SHOP = { name: "Shop & Laundry", whatsapp: "", currency: "GHS", ads: [] };
     let activeTicket = "";
+    let currentCreds = null;
 
     window.onload = async function () {
       showDynamicGreetings();
 
       const urlParams = new URLSearchParams(window.location.search);
-      const qId = urlParams.get("id");
-      const qPin = urlParams.get("pin");
-      const hasPersonalLink = Boolean(qId && qPin);
+      let qId = urlParams.get("id");
+      let qPin = urlParams.get("pin");
+
+      if (qId && qPin) {
+        currentCreds = { id: qId, pin: qPin };
+        try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentCreds)); } catch (e) {}
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else {
+        try {
+          const saved = sessionStorage.getItem(SESSION_KEY);
+          if (saved) currentCreds = JSON.parse(saved);
+        } catch (e) {}
+      }
+
+      const hasPersonalLink = Boolean(currentCreds && currentCreds.id && currentCreds.pin);
 
       if (hasPersonalLink) {
-        // Strip ?id=...&pin=... from the browser address bar immediately
-        window.history.replaceState({}, document.title, window.location.pathname);
         document.getElementById("orderCard").style.display = "block";
       } else {
         document.getElementById("generalBanner").style.display = "block";
@@ -153,9 +169,19 @@
       }
 
       if (hasPersonalLink) {
-        await loadOrder(qId, qPin);
+        await loadOrder(currentCreds.id, currentCreds.pin);
       }
     };
+
+    async function refreshCurrentOrder() {
+      if (!currentCreds) return;
+      const btn = document.getElementById("refreshOrderBtn");
+      btn.disabled = true;
+      btn.textContent = "Refreshing...";
+      await loadOrder(currentCreds.id, currentCreds.pin);
+      btn.disabled = false;
+      btn.textContent = "↻ Refresh Order Status";
+    }
 
     function showDynamicGreetings() {
       const now = new Date();
@@ -231,6 +257,8 @@
         loading.style.display = "none";
 
         if (!resp.found) {
+          try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+          resBox.style.display = "none";
           err.textContent = resp.error;
           err.style.display = "block";
           return;
@@ -266,6 +294,7 @@
         renderSteps(o.status);
         const msg = encodeURIComponent(`Hello ${SHOP.name}, I'm checking on my laundry ID #${o.ticket} (Status: ${o.status}).`);
         document.getElementById("waOrderBtn").href = `https://wa.me/${SHOP.whatsapp}?text=${msg}`;
+        err.style.display = "none";
         resBox.style.display = "block";
 
         if (SHOP.ads && SHOP.ads.length > 0) {
