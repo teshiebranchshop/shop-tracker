@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
   <title>Shop & Laundry Tracker</title>
   <style>
     :root { --primary: #0f766e; --dark: #1e293b; --bg: #f1f5f9; --wa: #16a34a; }
@@ -89,14 +90,14 @@
           <span>Collected On</span><strong id="resColDate"></strong>
         </div>
 
-        <a id="waOrderBtn" class="wa-btn" target="_blank">Message Shop About This Order</a>
+        <a id="waOrderBtn" class="wa-btn" target="_blank" rel="noopener noreferrer">Message Shop About This Order</a>
       </div>
     </div>
 
     <div class="hero-card" id="generalBanner" style="display:none;">
       <h2>Fresh Laundry • Quality Rice • Phone Accessories</h2>
       <p>Drop off your clothes, pick up a bag of rice, or grab fast chargers & accessories—all in one stop!</p>
-      <a id="waGeneralBtn" class="wa-btn" style="background:#fff; color:#0f766e; margin-top:0;" target="_blank">Chat / Book Pickup on WhatsApp</a>
+      <a id="waGeneralBtn" class="wa-btn" style="background:#fff; color:#0f766e; margin-top:0;" target="_blank" rel="noopener noreferrer">Chat / Book Pickup on WhatsApp</a>
     </div>
 
     <div id="adsSection" style="display:none;">
@@ -107,8 +108,8 @@
   </div>
 
   <script>
-    // PASTE YOUR STANDALONE APPS SCRIPT WEB APP URL BELOW:
-    const API_URL = "https://script.google.com/macros/s/AKfycbyKP7yDG0gJf4aATjy1YicQvVFsbbmDGH9AZwuKxEu5dQvN8gnIuR017Y1TSeq8f4HaFw/exec";
+    // PASTE ACCOUNT B's NEW WEB APP URL BELOW:
+    const API_URL = "https://script.google.com/macros/s/AKfycbyT6QzP4MIU4y9KRnh6fJ-1BUL3a1CIGXJq8dTl1AYpodC35sp820tI15aeIyVCU09T/exec";
 
     let SHOP = { name: "Shop & Laundry", whatsapp: "", currency: "GHS", ads: [] };
     let activeTicket = "";
@@ -122,6 +123,8 @@
       const hasPersonalLink = Boolean(qId && qPin);
 
       if (hasPersonalLink) {
+        // Strip ?id=...&pin=... from the browser address bar immediately
+        window.history.replaceState({}, document.title, window.location.pathname);
         document.getElementById("orderCard").style.display = "block";
       } else {
         document.getElementById("generalBanner").style.display = "block";
@@ -344,7 +347,7 @@
               <div class="p-name">${esc(item.name)}</div>
               <div class="p-desc">${esc(item.desc)}</div>
               <div class="p-price">${priceDisplay}</div>
-              <a class="wa-btn" style="margin-top:8px;" href="https://wa.me/${SHOP.whatsapp}?text=${msg}" target="_blank">Ask / Order on WhatsApp</a>
+              <a class="wa-btn" style="margin-top:8px;" href="https://wa.me/${SHOP.whatsapp}?text=${msg}" target="_blank" rel="noopener noreferrer">Ask / Order on WhatsApp</a>
             </div>
           </div>`;
       }).join("");
