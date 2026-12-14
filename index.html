@@ -134,17 +134,20 @@
       let qId = urlParams.get("id");
       let qPin = urlParams.get("pin");
 
-      if (qId && qPin) {
+     if (qId && qPin) {
         currentCreds = { id: qId, pin: qPin };
         try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentCreds)); } catch (e) {}
+        try { window.name = "LND:" + JSON.stringify(currentCreds); } catch (e) {}
         window.history.replaceState({}, document.title, window.location.pathname);
       } else {
         try {
           const saved = sessionStorage.getItem(SESSION_KEY);
           if (saved) currentCreds = JSON.parse(saved);
         } catch (e) {}
+        if (!currentCreds && window.name && window.name.indexOf("LND:") === 0) {
+          try { currentCreds = JSON.parse(window.name.slice(4)); } catch (e) {}
+        }
       }
-
       const hasPersonalLink = Boolean(currentCreds && currentCreds.id && currentCreds.pin);
 
       if (hasPersonalLink) {
@@ -206,8 +209,9 @@
       const resBox = document.getElementById("resBox");
       loading.style.display = "none";
 
-      if (!resp || !resp.found) {
+       if (!resp || !resp.found) {
         try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+        try { if (window.name && window.name.indexOf("LND:") === 0) window.name = ""; } catch (e) {}
         resBox.style.display = "none";
         err.textContent = (resp && resp.error) || "Order not found or link expired.";
         err.style.display = "block";
