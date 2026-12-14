@@ -61,7 +61,7 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1 id="shopTitle">Loading...</h1>
+      <h1 id="shopTitle">Shop & Laundry</h1>
       <p id="shopSub">Laundry Services • Bags of Rice • Phone Accessories</p>
     </div>
 
@@ -100,12 +100,12 @@
 
     <div class="hero-card" id="generalBanner" style="display:none;">
       <h2>Fresh Laundry • Quality Rice • Phone Accessories</h2>
-      <p>Drop off your clothes, pick up a bag of rice, or grab fast chargers & accessories—all in one stop!</p>
+      <p>Drop off your clothes, order bags of rice, or get fast chargers & accessories—all in one stop!</p>
       <a id="waGeneralBtn" class="wa-btn" style="background:#fff; color:#0f766e; margin-top:0;" target="_blank" rel="noopener noreferrer">Chat / Book Pickup on WhatsApp</a>
     </div>
 
     <div id="adsSection" style="display:none;">
-      <div class="section-title" id="adsHeading">Our Services & Items in Stock</div>
+      <div class="section-title" id="adsHeading">Available — Ask or Order!</div>
       <div class="filters" id="filterBar"></div>
       <div class="ads-grid" id="adsGrid"></div>
     </div>
@@ -115,6 +115,7 @@
     // PASTE ACCOUNT B's WEB APP URL BELOW:
     const API_URL = "https://script.google.com/macros/s/AKfycbyT6QzP4MIU4y9KRnh6fJ-1BUL3a1CIGXJq8dTl1AYpodC35sp820tI15aeIyVCU09T/exec";
     const SESSION_KEY = "laundry_active_session";
+    const NAME_CACHE_KEY = "shop_cached_name";
 
     let SHOP = { name: "Shop & Laundry", whatsapp: "", currency: "GHS", ads: [] };
     let activeTicket = "";
@@ -122,6 +123,12 @@
 
     window.onload = async function () {
       showDynamicGreetings();
+
+      // Show cached shop name immediately while fresh data fetches
+      try {
+        const cachedName = localStorage.getItem(NAME_CACHE_KEY);
+        if (cachedName) document.getElementById("shopTitle").textContent = cachedName;
+      } catch (e) {}
 
       const urlParams = new URLSearchParams(window.location.search);
       let qId = urlParams.get("id");
@@ -142,43 +149,119 @@
 
       if (hasPersonalLink) {
         document.getElementById("orderCard").style.display = "block";
+        try {
+          // 1 single fast trip gets BOTH laundry order + shop/ads!
+          const url = `${API_URL}?action=page&ticket=${encodeURIComponent(currentCreds.id)}&pin=${encodeURIComponent(currentCreds.pin)}&_=${Date.now()}`;
+          const res = await fetch(url, { redirect: "follow" });
+          const bundle = await res.json();
+
+          // Render Shop Name & Laundry Order FIRST before Ads images load
+          applyShopInfo(bundle.init, true);
+          renderOrderResult(bundle.lookup);
+          renderAdsSection(bundle.init, true);
+        } catch (e) {
+          document.getElementById("loadingMsg").style.display = "none";
+          const err = document.getElementById("errBox");
+          err.textContent = "Could not load order. Please check your connection and refresh.";
+          err.style.display = "block";
+        }
       } else {
         document.getElementById("generalBanner").style.display = "block";
-      }
-
-      try {
-        const res = await fetch(API_URL + "?action=init&_=" + Date.now(), { redirect: "follow" });
-        const data = await res.json();
-        SHOP = data;
-        document.title = data.name;
-        document.getElementById("shopTitle").textContent = data.name;
-
-        const genMsg = encodeURIComponent(`Hello ${data.name}! I visited your page and would like to make an inquiry.`);
-        document.getElementById("waGeneralBtn").href = `https://wa.me/${data.whatsapp}?text=${genMsg}`;
-
-        if (data.ads && data.ads.length > 0) {
-          document.getElementById("adsSection").style.display = "block";
-          if (hasPersonalLink) {
-            document.getElementById("adsHeading").textContent = "In Stock Today — Ask or Order!";
-          }
-          renderFilters();
-          renderAds("All");
-        }
-      } catch (e) {
-        document.getElementById("shopTitle").textContent = "Shop & Laundry";
-      }
-
-      if (hasPersonalLink) {
-        await loadOrder(currentCreds.id, currentCreds.pin);
+        try {
+          const res = await fetch(API_URL + "?action=init&_=" + Date.now(), { redirect: "follow" });
+          const data = await res.json();
+          applyShopInfo(data, false);
+          renderAdsSection(data, false);
+        } catch (e) {}
       }
     };
+
+    function applyShopInfo(data, hasPersonalLink) {
+      if (!data) return;
+      SHOP = data;
+      document.title = data.name;
+      document.getElementById("shopTitle").textContent = data.name;
+      try { localStorage.setItem(NAME_CACHE_KEY, data.name); } catch (e) {}
+
+      if (!hasPersonalLink) {
+        const genMsg = encodeURIComponent(`Hello ${data.name}! I visited your page and would like to make an inquiry.`);
+        document.getElementById("waGeneralBtn").href = `https://wa.me/${data.whatsapp}?text=${genMsg}`;
+      }
+    }
+
+    function renderAdsSection(data, hasPersonalLink) {
+      if (data && data.ads && data.ads.length > 0) {
+        document.getElementById("adsSection").style.display = "block";
+        document.getElementById("adsHeading").textContent = hasPersonalLink
+          ? "Available — Ask or Order!"
+          : "Services & Items Available";
+        renderFilters();
+        renderAds("All");
+      }
+    }
+
+    function renderOrderResult(resp) {
+      const loading = document.getElementById("loadingMsg");
+      const err = document.getElementById("errBox");
+      const resBox = document.getElementById("resBox");
+      loading.style.display = "none";
+
+      if (!resp || !resp.found) {
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+        resBox.style.display = "none";
+        err.textContent = (resp && resp.error) || "Order not found or link expired.";
+        err.style.display = "block";
+        return;
+      }
+
+      const o = resp.order;
+      activeTicket = o.ticket;
+      document.getElementById("resDear").textContent = "Dear " + formatClientName(o.name) + ",";
+      document.getElementById("resTicket").textContent = o.ticket;
+      document.getElementById("resStatusBadge").textContent = o.status;
+      document.getElementById("resDropDate").textContent = o.dropDate || "-";
+      document.getElementById("resQty").textContent = o.qty;
+      document.getElementById("resTotal").textContent = SHOP.currency + " " + o.total.toFixed(2);
+      document.getElementById("resPaid").textContent = SHOP.currency + " " + o.paid.toFixed(2);
+
+      const balEl = document.getElementById("resBalance");
+      if (o.balance <= 0) {
+        balEl.textContent = "Fully Paid";
+        balEl.className = "badge-paid";
+      } else {
+        balEl.textContent = SHOP.currency + " " + o.balance.toFixed(2);
+        balEl.className = "badge-due";
+      }
+
+      const colRow = document.getElementById("colDateRow");
+      if (o.collectionDate) {
+        document.getElementById("resColDate").textContent = o.collectionDate;
+        colRow.style.display = "flex";
+      } else {
+        colRow.style.display = "none";
+      }
+
+      renderSteps(o.status);
+      const msg = encodeURIComponent(`Hello ${SHOP.name}, I'm checking on my laundry ID #${o.ticket} (Status: ${o.status}).`);
+      document.getElementById("waOrderBtn").href = `https://wa.me/${SHOP.whatsapp}?text=${msg}`;
+      err.style.display = "none";
+      resBox.style.display = "block";
+    }
 
     async function refreshCurrentOrder() {
       if (!currentCreds) return;
       const btn = document.getElementById("refreshOrderBtn");
       btn.disabled = true;
       btn.textContent = "Refreshing...";
-      await loadOrder(currentCreds.id, currentCreds.pin);
+      try {
+        const url = `${API_URL}?action=lookup&ticket=${encodeURIComponent(currentCreds.id)}&pin=${encodeURIComponent(currentCreds.pin)}&_=${Date.now()}`;
+        const r = await fetch(url, { redirect: "follow" });
+        const resp = await r.json();
+        renderOrderResult(resp);
+      } catch (e) {
+        document.getElementById("errBox").textContent = "Connection error. Please try again.";
+        document.getElementById("errBox").style.display = "block";
+      }
       btn.disabled = false;
       btn.textContent = "↻ Refresh Order Status";
     }
@@ -245,69 +328,6 @@
       return clean.toLowerCase().replace(/(^|[\s.])([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
     }
 
-    async function loadOrder(ticket, pin) {
-      const loading = document.getElementById("loadingMsg");
-      const err = document.getElementById("errBox");
-      const resBox = document.getElementById("resBox");
-
-      try {
-        const url = `${API_URL}?action=lookup&ticket=${encodeURIComponent(ticket)}&pin=${encodeURIComponent(pin)}&_=${Date.now()}`;
-        const r = await fetch(url, { redirect: "follow" });
-        const resp = await r.json();
-        loading.style.display = "none";
-
-        if (!resp.found) {
-          try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
-          resBox.style.display = "none";
-          err.textContent = resp.error;
-          err.style.display = "block";
-          return;
-        }
-
-        const o = resp.order;
-        activeTicket = o.ticket;
-        document.getElementById("resDear").textContent = "Dear " + formatClientName(o.name) + ",";
-        document.getElementById("resTicket").textContent = o.ticket;
-        document.getElementById("resStatusBadge").textContent = o.status;
-        document.getElementById("resDropDate").textContent = o.dropDate || "-";
-        document.getElementById("resQty").textContent = o.qty;
-        document.getElementById("resTotal").textContent = SHOP.currency + " " + o.total.toFixed(2);
-        document.getElementById("resPaid").textContent = SHOP.currency + " " + o.paid.toFixed(2);
-
-        const balEl = document.getElementById("resBalance");
-        if (o.balance <= 0) {
-          balEl.textContent = "Fully Paid";
-          balEl.className = "badge-paid";
-        } else {
-          balEl.textContent = SHOP.currency + " " + o.balance.toFixed(2);
-          balEl.className = "badge-due";
-        }
-
-        const colRow = document.getElementById("colDateRow");
-        if (o.collectionDate) {
-          document.getElementById("resColDate").textContent = o.collectionDate;
-          colRow.style.display = "flex";
-        } else {
-          colRow.style.display = "none";
-        }
-
-        renderSteps(o.status);
-        const msg = encodeURIComponent(`Hello ${SHOP.name}, I'm checking on my laundry ID #${o.ticket} (Status: ${o.status}).`);
-        document.getElementById("waOrderBtn").href = `https://wa.me/${SHOP.whatsapp}?text=${msg}`;
-        err.style.display = "none";
-        resBox.style.display = "block";
-
-        if (SHOP.ads && SHOP.ads.length > 0) {
-          const activeCat = document.querySelector(".filter-btn.active")?.dataset.cat || "All";
-          renderAds(activeCat);
-        }
-      } catch (e) {
-        loading.style.display = "none";
-        err.textContent = "Could not load order. Please check your connection and refresh.";
-        err.style.display = "block";
-      }
-    }
-
     function copyId() {
       if (!activeTicket) return;
       navigator.clipboard.writeText(activeTicket).then(() => {
@@ -365,7 +385,7 @@
 
         const msg = encodeURIComponent(plainMsg);
         const imgTag = item.img
-          ? `<img src="${esc(item.img)}" class="product-img" alt="">`
+          ? `<img src="${esc(item.img)}" class="product-img" loading="lazy" decoding="async" alt="">`
           : `<div class="product-img">${getCategoryIcon(item.category)}</div>`;
 
         return `
