@@ -147,7 +147,7 @@
       }
 
       try {
-        const res = await fetch(API_URL + "?action=init", { redirect: "follow" });
+        const res = await fetch(API_URL + "?action=init&_=" + Date.now(), { redirect: "follow" });
         const data = await res.json();
         SHOP = data;
         document.title = data.name;
@@ -251,7 +251,7 @@
       const resBox = document.getElementById("resBox");
 
       try {
-        const url = `${API_URL}?action=lookup&ticket=${encodeURIComponent(ticket)}&pin=${encodeURIComponent(pin)}`;
+        const url = `${API_URL}?action=lookup&ticket=${encodeURIComponent(ticket)}&pin=${encodeURIComponent(pin)}&_=${Date.now()}`;
         const r = await fetch(url, { redirect: "follow" });
         const resp = await r.json();
         loading.style.display = "none";
