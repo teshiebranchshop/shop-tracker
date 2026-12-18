@@ -13,7 +13,7 @@
     .header { text-align: center; margin-bottom: 14px; }
     .header h1 { margin: 0; font-size: 1.65rem; color: var(--primary); }
     .header p { margin: 6px 0 0; font-size: 1rem; color: #475569; }
-
+.map-pill { display: none; margin: 12px auto 0; padding: 11px 22px; border-radius: 24px; background: #e6f4f1; color: #0f766e; border: 1.5px solid #14b8a6; text-decoration: none; font-size: 1.02rem; font-weight: 700; box-shadow: 0 2px 6px rgba(15,118,110,0.12); }
     .greeting-bar { text-align: center; font-size: 1.02rem; font-weight: 600; color: #334155; margin-bottom: 14px; }
     .festive-pill { display: none; margin: 0 auto 16px; padding: 10px 14px; border-radius: 10px; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; text-align: center; font-size: 0.96rem; font-weight: 700; max-width: 520px; }
 
@@ -64,6 +64,8 @@ div.product-img { display: flex; align-items: center; justify-content: center; f
     <div class="header">
       <h1 id="shopTitle">LAUNDRY & SHOP</h1>
       <p id="shopSub">Laundry Services • Ghana Rice • Phones &amp; Accessories</p>
+    </div>
+     <a id="mapLinkBtn" class="map-pill" target="_blank" rel="noopener noreferrer">📍 Get Directions (Google Maps)</a>
     </div>
 
     <div id="timeGreeting" class="greeting-bar"></div>
@@ -187,10 +189,18 @@ div.product-img { display: flex; align-items: center; justify-content: center; f
       document.getElementById("shopTitle").textContent = data.name;
       try { localStorage.setItem(NAME_CACHE_KEY, data.name); } catch (e) {}
 
+      const mapBtn = document.getElementById("mapLinkBtn");
+      if (data.mapUrl) {
+        mapBtn.href = data.mapUrl;
+        mapBtn.style.display = "inline-block";
+      } else {
+        mapBtn.style.display = "none";
+      }
+
       if (!hasPersonalLink) {
         const genMsg = encodeURIComponent(`Hello ${data.name}! I visited your page and would like to make an inquiry.`);
         document.getElementById("waGeneralBtn").href = `https://wa.me/${data.whatsapp}?text=${genMsg}`;
-      }
+    }
     }
 
     function renderAdsSection(data, hasPersonalLink) {
